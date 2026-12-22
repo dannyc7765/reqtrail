@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Reqtrail: the history behind job postings{% endblock %}
+{% block main %}
+<h1>How long has that job been open?</h1>
+<p class="lead">Job boards show what is open today. Reqtrail snapshots {{ companies|length }} public company boards every day and keeps what changed: days open, reposts and closures.</p>
+<label class="search">Find a company<input id="q" type="search" placeholder="Name, sector or job board" autocomplete="off"></label>
+<p id="count" class="muted" aria-live="polite">{{ companies|length }} companies</p>
+<div class="scroll"><table id="companies">
+<thead><tr><th>Company</th><th>Sector</th><th>Board</th><th class="n">Open now</th><th class="n">Median days since published</th><th class="n">90+ days</th></tr></thead>
+<tbody>
+{% for c in companies %}
+<tr data-s="{{ (c.company_name ~ ' ' ~ c.sector ~ ' ' ~ c.source)|lower }}"><td><a href="c/{{ c.company_slug }}/">{{ c.company_name }}</a></td><td>{{ c.sector }}</td><td>{{ c.source }}</td><td class="n">{{ (c.open_postings if c.observed_days else none)|num }}</td><td class="n">{{ c.median_days_since_published|num }}</td><td class="n">{{ (c.open_90_days_or_more if c.observed_days else none)|num }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+<p class="muted">Days since published use the date each board reports. Ashby reports the last time a job was published, so its numbers are a minimum.</p>
+<h2 id="data">Dataset</h2>
+<p>Free to use, as Parquet. Row counts and checksums are in <a href="data/manifest.json">manifest.json</a>.</p>
+<ul>
+{% for name, f in m.files.items() %}
+<li><a href="data/{{ f.file }}">{{ f.file }}</a> <span class="muted">{{ f.rows|num }} rows</span></li>
+{% endfor %}
+</ul>
+{% if not m.trends_available %}
+<p class="notice">Trends appear after {{ m.trend_min_days }} days of snapshots. There {{ 'is' if m.snapshot_days == 1 else 'are' }} {{ m.snapshot_days }} so far.</p>
+{% endif %}
+<script>
+const q=document.getElementById("q"),rows=[...document.querySelectorAll("#companies tbody tr")],count=document.getElementById("count");
+q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();let n=0;for(const r of rows){const show=r.dataset.s.includes(t);r.hidden=!show;n+=show}count.textContent=n===1?"1 company":n+" companies"});
+</script>
+{% endblock %}

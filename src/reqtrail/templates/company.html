@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block title %}{{ c.company_name }} job posting history | Reqtrail{% endblock %}
+{% macro link(p) %}{% if p.url %}<a href="{{ p.url }}" rel="nofollow noopener">{{ p.title }}</a>{% else %}{{ p.title }}{% endif %}{% endmacro %}
+{% block main %}
+<h1>{{ c.company_name }}</h1>
+<p class="muted">{{ c.sector }}, {{ c.source }} board{% if c.first_observed_date %}, tracked since {{ c.first_observed_date }}{% endif %}</p>
+{% if not c.observed_days %}
+<p class="notice">This board has not answered yet, so there is nothing to show.</p>
+{% else %}
+{% if c.last_observed_date|string != m.last_snapshot_date %}
+<p class="notice">This board was last read on {{ c.last_observed_date }}. Postings are shown as they were that day.</p>
+{% endif %}
+<dl class="stats">
+<div><dt>Open now</dt><dd>{{ c.open_postings|num }}</dd></div>
+<div><dt>Median days since published</dt><dd>{{ c.median_days_since_published|num }}</dd></div>
+<div><dt>Published 90+ days ago</dt><dd>{{ c.open_90_days_or_more|num }}</dd></div>
+<div><dt>Closures seen</dt><dd>{{ c.closures|num }}</dd></div>
+<div><dt>Reposts seen</dt><dd>{{ c.reposts|num }}</dd></div>
+</dl>
+{% if daily %}
+{% set top = [daily|map(attribute='open_postings')|max, 1]|max %}
+<h2>Open postings by day</h2>
+<svg class="trend" viewBox="0 0 600 120" preserveAspectRatio="none" role="img" aria-label="Open postings from {{ daily[0].snapshot_date }} to {{ daily[-1].snapshot_date }}, highest {{ top }}"><polyline points="{% for d in daily %}{{ (600 * loop.index0 / [daily|length - 1, 1]|max)|round(1) }},{{ (115 - 110 * d.open_postings / top)|round(1) }} {% endfor %}"/></svg>
+<p class="muted">{{ daily[0].snapshot_date }} to {{ daily[-1].snapshot_date }}, from {{ daily[0].open_postings }} to {{ daily[-1].open_postings }}. Highest: {{ top }}.</p>
+{% endif %}
+<h2>Recent changes</h2>
+{% if events %}
+<div class="scroll"><table><thead><tr><th>Date</th><th>Event</th><th>Posting</th><th>Location</th></tr></thead><tbody>
+{% for e in events %}
+<tr><td class="d">{{ e.event_date }}</td><td><span class="tag {{ e.event_type }}">{{ e.event_type }}</span>{% if e.repost_kind %} <span class="muted">{{ e.repost_kind }}</span>{% endif %}{% if e.changed_fields %} <span class="muted">{{ e.changed_fields|join(', ')|replace('_', ' ') }}</span>{% endif %}</td><td>{{ link(e) }}</td><td>{{ e.location or '' }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% else %}
+<p class="muted">Nothing has changed since tracking began.</p>
+{% endif %}
+<h2>Open postings, oldest first</h2>
+{% if open_postings %}
+<div class="scroll"><table><thead><tr><th>Posting</th><th>Location</th><th>Published</th><th class="n">Days</th><th class="n">Reposts seen</th></tr></thead><tbody>
+{% for p in open_postings %}
+<tr><td>{{ link(p) }}</td><td>{{ p.location or '' }}</td><td class="d">{{ p.board_published_date or '' }}</td><td class="n">{{ p.days_since_published|num }}</td><td class="n">{{ p.repost_count }}</td></tr>
+{% endfor %}
+</tbody></table></div>
+{% if c.open_postings > open_postings|length %}<p class="muted">Showing {{ open_postings|length }} of {{ c.open_postings|num }}. The full list is in the <a href="{{ root }}#data">dataset</a>.</p>{% endif %}
+{% else %}
+<p class="muted">No open postings.</p>
+{% endif %}
+{% endif %}
+{% endblock %}

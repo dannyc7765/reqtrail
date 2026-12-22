@@ -1,0 +1,16 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Reqtrail{% endblock %}</title>
+<meta name="description" content="Which job postings were reposted, closed or left open, for {{ m.files.companies.rows }} US companies.">
+<link rel="stylesheet" href="{{ root }}style.css">
+<link rel="icon" href="data:,">
+</head>
+<body>
+<header><a class="brand" href="{{ root or './' }}">Reqtrail</a><nav><a href="{{ root or './' }}#data">Dataset</a><a href="/api/docs">API</a><a href="https://github.com/dannyc7765/reqtrail">Source</a></nav></header>
+<main>{% block main %}{% endblock %}</main>
+<footer>Collecting since {{ m.collection_start_date }}. Last snapshot {{ m.last_snapshot_date }}. {{ m.snapshot_days }} day{{ '' if m.snapshot_days == 1 else 's' }} of data. Not affiliated with any listed company or job board.</footer>
+</body>
+</html>

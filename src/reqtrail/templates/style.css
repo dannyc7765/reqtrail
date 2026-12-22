@@ -1,0 +1,30 @@
+:root{color-scheme:light dark;--bg:#fff;--fg:#1c2321;--muted:#5d6865;--line:#dfe5e2;--accent:#0b6b50;--soft:#f1f6f4;--warn:#8a4b00;--bad:#a32a2a}
+@media(prefers-color-scheme:dark){:root{--bg:#131816;--fg:#e6ebe9;--muted:#9aa6a2;--line:#2b3431;--accent:#5cc9a4;--soft:#1b2320;--warn:#e9ad62;--bad:#f08c8c}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,sans-serif}
+header,main,footer{max-width:1040px;margin:auto;padding:16px 20px}
+header{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;border-bottom:1px solid var(--line)}
+nav{display:flex;gap:18px}
+a{color:var(--accent)}
+.brand{font-weight:700;font-size:1.15rem;text-decoration:none;color:var(--fg)}
+h1{font-size:2rem;line-height:1.2;margin:28px 0 8px;text-wrap:balance}
+h2{font-size:1.2rem;margin:36px 0 10px}
+.lead{max-width:62ch;margin:0 0 24px}
+.muted,footer{color:var(--muted);font-size:.9rem}
+.search{display:block;font-weight:600}
+.search input{display:block;width:100%;margin-top:6px;padding:11px 13px;font:inherit;color:inherit;background:var(--soft);border:1px solid var(--line);border-radius:6px}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.94rem}
+th,td{text-align:left;padding:8px 10px 8px 0;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.84rem;vertical-align:bottom}
+.n{text-align:right;font-variant-numeric:tabular-nums}
+.d{white-space:nowrap;font-variant-numeric:tabular-nums}
+.stats{display:flex;flex-wrap:wrap;gap:12px 36px;margin:22px 0}
+.stats dt{color:var(--muted);font-size:.84rem}
+.stats dd{margin:0;font-size:1.6rem;font-weight:650;font-variant-numeric:tabular-nums}
+.tag{font-weight:600}.tag.opened{color:var(--accent)}.tag.reposted{color:var(--warn)}.tag.closed{color:var(--bad)}
+.notice{background:var(--soft);padding:12px 14px;border-radius:6px}
+.trend{width:100%;height:120px;background:var(--soft);border-radius:6px}
+.trend polyline{fill:none;stroke:var(--accent);stroke-width:2;vector-effect:non-scaling-stroke}
+footer{border-top:1px solid var(--line);margin-top:48px}
