@@ -1,0 +1,23 @@
+# Decisions
+
+- **Name.** `reqtrail` was free on PyPI and under this account on 2026-12-22. An unrelated repo, `antrixy/reqtrail`, exists.
+- **All three sources kept.** Lever's docs say published postings "may be scraped by third parties". Greenhouse and Ashby document an endpoint that needs no key, and we found no term that forbids this use. They do not grant it explicitly either. Their terms of service bind customers and forbid building competing recruiting software, which this is not. Checked 2026-12-22.
+- **"Raw" is an allow-list.** Descriptions, custom metadata and questions are dropped before storage, because they can name recruiters. The kept fields retain the source's own names.
+- **No descriptions in the dataset.** They are the companies' text, and leaving them out also avoids republishing it.
+- **Rate.** One request start per second for Lever, as its robots.txt asks, and two per second for the others, which publish no number. One request per board per day.
+- **User-Agent.** Names the bot and its purpose. A contact link is added only when `REQTRAIL_CONTACT_URL` is set, so forks do not point at this repo.
+- **Greenhouse without `content=true`.** Avoids downloading descriptions we would drop. The cost is no department for Greenhouse postings.
+- **Seed.** 361 candidate companies were looked up on the three job boards, and 280 boards answered with jobs. From those, 200 companies were kept after removing non-US companies, boards with under three jobs and names we could not tie to one company. Two boards belonged to namesakes and were relabelled (Circle.so, Finch Care).
+- **Failed boards are stored too,** as a snapshot with `status: failed`, so a gap is visible in the data.
+- **Same-day reruns** fetch only boards that have no successful snapshot yet. A success is never overwritten.
+- **An empty board after a non-empty one is not believed** until the next successful answer is empty too.
+- **Full rebuild every day.** Marts are recomputed from all raw files, so a rule change fixes the past as well. See the limits in the README for how far that scales.
+- **Days open has two columns.** One uses only what we saw, the other the board's own date, because on day one the first is always zero.
+- **`company_daily` is withheld** from the dataset, API and site until 30 snapshot days exist, because it is the trend data.
+- **One container image, three Lambdas.** dbt and DuckDB exceed the zip limit, and one image is simpler to build and test.
+- **dbt runs in a subprocess with thread locks,** because Lambda has no `/dev/shm`. CI runs the image with the same restriction.
+- **Transform follows ingest** through a Lambda success destination rather than a second schedule, so it never starts early.
+- **Rate limiting without WAF,** which would use up the budget. API Gateway limits the total, and the app limits each viewer per Lambda instance.
+- **Deploy role with a permissions boundary.** Roles created by the pipeline can only touch Reqtrail's buckets, functions and logs.
+- **OIDC subject uses GitHub's immutable format** (`repo:owner@id/repo@id`), which this repo issues by default.
+- **3008 MB for the transform,** because some new AWS accounts are capped there.

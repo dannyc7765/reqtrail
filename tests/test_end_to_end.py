@@ -260,3 +260,14 @@ async def test_rules_that_need_more_days(tmp_path: Path) -> None:
     assert relisted == [("greenhouse:flaky:10",)]
     page = (tmp_path / "public/c/acme/index.html").read_text(encoding="utf-8")
     assert "Open postings by day" in page
+
+
+def test_data_dictionary_lists_every_column(built: Path) -> None:
+    readme = (Path(__file__).parents[1] / "README.md").read_text(encoding="utf-8")
+    for mart in ("companies", "postings", "posting_history", "posting_events", "company_daily"):
+        section = readme.split(f"\n### {mart}\n")[1].split("\n#")[0]
+        rows = [line.split("|")[1] for line in section.splitlines() if line.startswith("| `")]
+        documented = {name for row in rows for name in row.split("`")[1::2]}
+        with duckdb.connect(str(built.parent / "work/reqtrail.duckdb"), read_only=True) as con:
+            actual = {r[0] for r in con.execute(f"describe {mart}").fetchall()}
+        assert documented == actual, mart
