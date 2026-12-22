@@ -149,7 +149,7 @@ Published once 30 days of snapshots exist. One row per company per day.
 
 ## Deploy
 
-1. With admin rights in your AWS account: `terraform -chdir=infra/bootstrap init && terraform -chdir=infra/bootstrap apply`. In a fork, first set `github_subject_prefix`. If the account already has a GitHub OIDC provider, import it.
+1. The Region is us-east-2; pass `-var region=...` to use another. With admin rights in your AWS account: `terraform -chdir=infra/bootstrap init && terraform -chdir=infra/bootstrap apply`. In a fork, first set `github_subject_prefix`. If the account already has a GitHub OIDC provider, import it.
 2. Set the three printed values as GitHub Actions repository variables, and your address as the secret `ALERT_EMAIL`. Set the variable `CONTACT_URL` to a page that explains the bot.
 3. Run the CI workflow on `main`. It deploys after all checks pass and prints the site's URL.
 4. Confirm the alert subscription in the email from AWS.
@@ -171,7 +171,7 @@ About **$3.47 in the first month and $4.27 in month 12**, on the high side. The 
 | S3 writes | 0.06 |
 | S3 reads and storage | 0.07 in month 1, 0.87 in month 12 |
 
-Prices are from the AWS price list on 2026-12-22, for us-east-1. Recalculate with `uv run python scripts/estimate_cost.py --image-bytes 388018124`; the image size is printed by CI.
+Prices are from the AWS price list on 2026-12-22, for us-east-2. Recalculate with `uv run python scripts/estimate_cost.py --image-bytes 388018124`; the image size is printed by CI.
 
 ## License
 

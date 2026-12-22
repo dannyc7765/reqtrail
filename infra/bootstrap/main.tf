@@ -174,7 +174,7 @@ resource "aws_iam_role_policy" "deploy" {
 
 variable "region" {
   type    = string
-  default = "us-east-1"
+  default = "us-east-2"
 }
 
 variable "github_subject_prefix" {

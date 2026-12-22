@@ -16,9 +16,11 @@ from reqtrail.storage import LocalStore, S3Store, download, open_store
 def store(monkeypatch: pytest.MonkeyPatch) -> Iterator[S3Store]:
     for name in ("AWS_ACCESS_KEY_ID", "AWS_SECRET_ACCESS_KEY"):
         monkeypatch.setenv(name, "testing")
-    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-1")
+    monkeypatch.setenv("AWS_DEFAULT_REGION", "us-east-2")
     with mock_aws():
-        boto3.client("s3").create_bucket(Bucket="bucket")
+        boto3.client("s3").create_bucket(
+            Bucket="bucket", CreateBucketConfiguration={"LocationConstraint": "us-east-2"}
+        )
         opened = open_store("s3://bucket")
         assert isinstance(opened, S3Store)
         yield opened

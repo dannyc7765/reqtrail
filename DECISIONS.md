@@ -26,3 +26,4 @@
 - **Deploy role with a permissions boundary.** Roles created by the pipeline can only touch Reqtrail's buckets, functions and logs.
 - **OIDC subject uses GitHub's immutable format** (`repo:owner@id/repo@id`), which this repo issues by default.
 - **3008 MB for the transform,** because some new AWS accounts are capped there.
+- **us-east-2,** because the AWS project it runs in allows only that Region. AWS's price list still lives at a us-east-1 address.

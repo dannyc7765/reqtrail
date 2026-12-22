@@ -13,6 +13,7 @@ from typing import Any
 import httpx
 
 PRICES = "https://pricing.us-east-1.amazonaws.com/offers/v1.0/aws/{}/current/{}index.json"
+REGION, PREFIX = "us-east-2", "USE2-"  # usage types carry a region prefix, except in us-east-1
 DAYS = 30
 TIMEOUT_S = 900
 API_REQUESTS = 100_000  # assumption
@@ -37,13 +38,13 @@ def main() -> None:
     args = parser.parse_args()
 
     names = ("AWSLambda", "AmazonS3", "AmazonECR", "AmazonCloudWatch", "AmazonApiGateway")
-    offers = {n: httpx.get(PRICES.format(n, "us-east-1/"), timeout=60).json() for n in names}
+    offers = {n: httpx.get(PRICES.format(n, f"{REGION}/"), timeout=60).json() for n in names}
     offers["AmazonCloudFront"] = httpx.get(PRICES.format("AmazonCloudFront", ""), timeout=60).json()
-    gb_s = price(offers["AWSLambda"], "Lambda-GB-Second")
-    disk = price(offers["AWSLambda"], "Lambda-Storage-GB-Second")
-    put = price(offers["AmazonS3"], "Requests-Tier1")
-    get = price(offers["AmazonS3"], "Requests-Tier2")
-    stored = price(offers["AmazonS3"], "TimedStorage-ByteHrs")
+    gb_s = price(offers["AWSLambda"], PREFIX + "Lambda-GB-Second")
+    disk = price(offers["AWSLambda"], PREFIX + "Lambda-Storage-GB-Second")
+    put = price(offers["AmazonS3"], PREFIX + "Requests-Tier1")
+    get = price(offers["AmazonS3"], PREFIX + "Requests-Tier2")
+    stored = price(offers["AmazonS3"], PREFIX + "TimedStorage-ByteHrs")
 
     raw = [p.stat().st_size for p in Path("data/raw").rglob("*.json.gz")]
     snapshots = len(list(Path("data/raw").glob("date=*")))
@@ -57,17 +58,18 @@ def main() -> None:
         * TIMEOUT_S
         * (3008 / 1024 * gb_s + 9.5 * disk),
         f"Lambda API ({API_REQUESTS:,} requests, 1 GB, 0.2 s)": API_REQUESTS
-        * (0.2 * gb_s + price(offers["AWSLambda"], "Request")),
+        * (0.2 * gb_s + price(offers["AWSLambda"], PREFIX + "Request")),
         "API Gateway": API_REQUESTS
-        * price(offers["AmazonApiGateway"], "USE1-ApiGatewayHttpRequest"),
+        * price(offers["AmazonApiGateway"], PREFIX + "ApiGatewayHttpRequest"),
         f"CloudFront ({SITE_GB} GB, {API_REQUESTS:,} requests)": SITE_GB
         * price(offers["AmazonCloudFront"], "US-DataTransfer-Out-Bytes")
         + API_REQUESTS * price(offers["AmazonCloudFront"], "US-Requests-Tier2-HTTPS"),
         "ECR (2 images)": 2
         * args.image_bytes
         / 1e9
-        * price(offers["AmazonECR"], "TimedStorage-ByteHrs"),
-        "CloudWatch (3 alarms)": 3 * price(offers["AmazonCloudWatch"], "CW:AlarmMonitorUsage"),
+        * price(offers["AmazonECR"], PREFIX + "TimedStorage-ByteHrs"),
+        "CloudWatch (3 alarms)": 3
+        * price(offers["AmazonCloudWatch"], PREFIX + "CW:AlarmMonitorUsage"),
         "S3 writes": DAYS * (files + len(public)) * put,
     }
     for name, usd in fixed.items():
