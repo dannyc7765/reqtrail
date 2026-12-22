@@ -159,7 +159,7 @@ GitHub gets short-lived credentials through OIDC. No AWS keys are stored.
 
 ### Monthly cost
 
-About **$3.47 in the first month and $4.27 in month 12**, on the high side. The estimate bills both daily functions as if they ran to their 15-minute limit and ignores the free tier. It assumes 100,000 API requests and 10 GB of traffic a month. A budget alert is set at $5.
+About **$3.47 in the first month and $4.27 in month 12**, on the high side. The estimate bills both daily functions as if they ran to their 15-minute limit and ignores the free tier. It assumes 100,000 API requests and 10 GB of traffic a month. A budget alert is set at $5, counted before any AWS credits.
 
 | Item | USD per month |
 |---|---|

@@ -47,6 +47,11 @@ resource "aws_budgets_budget" "monthly" {
   limit_unit   = "USD"
   time_unit    = "MONTHLY"
 
+  # Count costs before credits. Otherwise the alert stays silent until the credits are gone.
+  cost_types {
+    include_credit = false
+  }
+
   dynamic "notification" {
     for_each = { ACTUAL = 80, FORECASTED = 100 }
     content {
