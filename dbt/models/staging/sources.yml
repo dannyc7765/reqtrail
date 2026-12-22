@@ -1,0 +1,22 @@
+version: 2
+sources:
+  - name: raw
+    schema: raw
+    description: Loaded from the gzipped JSON snapshots by `reqtrail transform` before dbt starts.
+    tables:
+      - name: board_snapshots
+        description: One row per board per day, including boards that failed.
+        config:
+          loaded_at_field: fetched_at
+          freshness:
+            warn_after: {count: 26, period: hour}
+            error_after: {count: 50, period: hour}
+        columns:
+          - name: status
+            data_tests:
+              - not_null
+              - accepted_values: {arguments: {values: [ok, failed]}}
+          - name: snapshot_date
+            data_tests: [not_null]
+          - name: company_slug
+            data_tests: [not_null]

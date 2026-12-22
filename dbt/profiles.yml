@@ -1,0 +1,7 @@
+reqtrail:
+  target: default
+  outputs:
+    default:
+      type: duckdb
+      path: "{{ env_var('REQTRAIL_DUCKDB', 'target/reqtrail.duckdb') }}"
+      threads: "{{ env_var('REQTRAIL_DBT_THREADS', '4') | int }}"

@@ -1,0 +1,16 @@
+name: reqtrail
+version: "1.0.0"
+config-version: 2
+profile: reqtrail
+model-paths: [models]
+macro-paths: [macros]
+test-paths: [tests]
+vars:
+  repost_window_days: 90
+models:
+  reqtrail:
+    staging: {+materialized: view}
+    intermediate: {+materialized: table}
+    marts: {+materialized: table}
+flags:
+  send_anonymous_usage_stats: false

@@ -1,0 +1,43 @@
+version: 2
+models:
+  - name: companies
+    description: One row per tracked company, as of its last observed day.
+    columns:
+      - {name: company_slug, data_tests: [unique, not_null]}
+      - name: source
+        data_tests: [{accepted_values: {arguments: {values: [greenhouse, lever, ashby]}}}]
+      - name: sector
+        data_tests: [{accepted_values: {arguments: {values: [tech, finance, health]}}}]
+  - name: postings
+    description: One row per posting ID, with its latest version.
+    columns:
+      - {name: posting_id, data_tests: [unique, not_null]}
+      - {name: title, data_tests: [not_null]}
+      - {name: is_open, data_tests: [not_null]}
+      - name: company_slug
+        data_tests: [{relationships: {arguments: {to: ref('companies'), field: company_slug}}}]
+  - name: posting_history
+    description: Type-2 history, one row per version of a posting.
+    columns:
+      - {name: version_id, data_tests: [unique, not_null]}
+      - {name: valid_from, data_tests: [not_null]}
+      - name: posting_id
+        data_tests: [{relationships: {arguments: {to: ref('postings'), field: posting_id}}}]
+  - name: posting_events
+    description: Opened, changed, reposted and closed events.
+    columns:
+      - {name: event_id, data_tests: [unique, not_null]}
+      - {name: event_date, data_tests: [not_null]}
+      - name: event_type
+        data_tests:
+          - accepted_values: {arguments: {values: [opened, changed, reposted, closed]}}
+      - name: repost_kind
+        data_tests:
+          - accepted_values: {arguments: {values: [reopened, relisted, republished]}}
+      - name: posting_id
+        data_tests: [{relationships: {arguments: {to: ref('postings'), field: posting_id}}}]
+  - name: company_daily
+    description: One row per company per snapshot day.
+    columns:
+      - {name: company_slug, data_tests: [not_null]}
+      - {name: snapshot_date, data_tests: [not_null]}
