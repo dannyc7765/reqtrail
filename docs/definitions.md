@@ -5,7 +5,9 @@
 A company is *observed* on a day when its board answered with a valid job list. Two cases do not count:
 
 - The request failed, or the answer was not a valid job list.
-- The board answered with zero jobs right after a day with jobs. This is more often an outage than a mass closure. If the next successful answer is also empty, that second day counts and the postings close.
+- The board answered with zero jobs, and its previous successful answer was not empty too. A single empty answer is more often an outage than a mass closure. The second one in a row counts, and the postings close.
+
+Days are followed per board. If a company moves to another board, its old postings are neither closed nor open: `is_open` is null. The same happens after 7 days without an observed day.
 
 Only observed days can open, change, repost or close a posting. If a board fails on Tuesday, nothing happens to its postings on Tuesday, and Wednesday is compared with Monday.
 

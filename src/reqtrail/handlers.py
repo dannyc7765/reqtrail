@@ -5,7 +5,6 @@ import json
 import logging
 import os
 import shutil
-from datetime import date
 from functools import cache
 from pathlib import Path
 from typing import Any
@@ -21,9 +20,8 @@ def ingest_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
     from reqtrail.companies import load_companies
     from reqtrail.ingest import ingest
 
-    day = date.fromisoformat(event["date"]) if event.get("date") else None
     summary = asyncio.run(
-        ingest(load_companies(), open_store(os.environ["REQTRAIL_RAW_STORE"]), day)
+        ingest(load_companies(), open_store(os.environ["REQTRAIL_RAW_STORE"]))
     ).as_dict()
     log.info(json.dumps(summary))
     if summary["ok"] + summary["skipped"] == 0:
@@ -32,7 +30,7 @@ def ingest_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
 
 
 def transform_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
-    from reqtrail.transform import check_freshness, publish, transform
+    from reqtrail.transform import check_freshness, check_health, publish, transform
 
     work = Path(os.environ.get("REQTRAIL_WORK_DIR", "/tmp/reqtrail"))  # noqa: S108
     shutil.rmtree(work, ignore_errors=True)
@@ -40,7 +38,9 @@ def transform_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
     result = transform(work / "raw", work, work / "out")
     publish(result.out_dir, open_store(os.environ["REQTRAIL_PUBLIC_STORE"]))
     log.info(json.dumps(result.manifest))
-    check_freshness(work)  # raises, and so alarms, when snapshots stopped arriving
+    # The build is out. These raise, and so alarm, when a source stopped delivering.
+    check_health(work)
+    check_freshness(work)
     return result.manifest
 
 
@@ -51,7 +51,9 @@ def _api() -> Any:
     from reqtrail.api import Marts, create_app
 
     marts = Marts(open_store(os.environ["REQTRAIL_PUBLIC_STORE"]))
-    return Mangum(create_app(marts), lifespan="off")
+    return Mangum(
+        create_app(marts, origin_secret=os.environ.get("REQTRAIL_ORIGIN_SECRET")), lifespan="off"
+    )
 
 
 def api_handler(event: dict[str, Any], context: Any) -> Any:

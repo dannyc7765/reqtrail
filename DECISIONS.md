@@ -10,14 +10,19 @@
 - **Seed.** 361 candidate companies were looked up on the three job boards, and 280 boards answered with jobs. From those, 200 companies were kept after removing non-US companies, boards with under three jobs and names we could not tie to one company. Two boards belonged to namesakes and were relabelled (Circle.so, Finch Care).
 - **Failed boards are stored too,** as a snapshot with `status: failed`, so a gap is visible in the data.
 - **Same-day reruns** fetch only boards that have no successful snapshot yet. A success is never overwritten.
-- **An empty board after a non-empty one is not believed** until the next successful answer is empty too.
+- **A single empty answer is not believed** until the next successful answer is empty too. This also protects a board's first day.
+- **Unknown is not open.** After 7 days without a successful read, or after a company leaves a board, `is_open` is null.
+- **Snapshots cannot be backdated.** A board shows the present, so there is no option to fill a missed day.
+- **Two copies of each Parquet file.** One has a stable name, one has a path with its checksum. The manifest points at the second, so a publish never breaks a reader.
+- **An alarm fires when most boards of one source fail,** after the rest is published.
+- **The ingest stops trying after 10 minutes,** so one hanging source cannot use up the Lambda's 15.
 - **Full rebuild every day.** Marts are recomputed from all raw files, so a rule change fixes the past as well. See the limits in the README for how far that scales.
 - **Days open has two columns.** One uses only what we saw, the other the board's own date, because on day one the first is always zero.
 - **`company_daily` is withheld** from the dataset, API and site until 30 snapshot days exist, because it is the trend data.
 - **One container image, three Lambdas.** dbt and DuckDB exceed the zip limit, and one image is simpler to build and test.
 - **dbt runs in a subprocess with thread locks,** because Lambda has no `/dev/shm`. CI runs the image with the same restriction.
 - **Transform follows ingest** through a Lambda success destination rather than a second schedule, so it never starts early.
-- **Rate limiting without WAF,** which would use up the budget. API Gateway limits the total, and the app limits each viewer per Lambda instance.
+- **Rate limiting without WAF,** which would use up the budget. API Gateway limits the total, and the app limits each viewer per Lambda instance. CloudFront sends a secret header, so the API cannot be called around it.
 - **Deploy role with a permissions boundary.** Roles created by the pipeline can only touch Reqtrail's buckets, functions and logs.
 - **OIDC subject uses GitHub's immutable format** (`repo:owner@id/repo@id`), which this repo issues by default.
 - **3008 MB for the transform,** because some new AWS accounts are capped there.

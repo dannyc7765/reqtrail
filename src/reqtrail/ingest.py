@@ -25,6 +25,8 @@ log = logging.getLogger(__name__)
 MAX_ATTEMPTS = 4
 MAX_RETRY_WAIT = 30.0
 IN_FLIGHT_PER_SOURCE = 4
+# Below the 15 minute Lambda limit: a source that hangs must not cost the others their day.
+RUN_DEADLINE = 600.0
 RETRYABLE = {408, 425, 429, 500, 502, 503, 504}
 
 Sleep = Callable[[float], Awaitable[None]]
@@ -151,6 +153,7 @@ async def _ingest_board(
     client: httpx.AsyncClient,
     limiter: RateLimiter,
     sleep: Sleep,
+    deadline: float,
 ) -> BoardResult:
     key = raw_key(day, company.source, company.board_token)
     try:
@@ -166,11 +169,14 @@ async def _ingest_board(
     error: str | None = None
     http_status: int | None = 200
     try:
-        jobs = await fetch_board(
-            client, SOURCES[company.source], company.board_token, limiter, sleep
-        )
+        async with asyncio.timeout_at(deadline):
+            jobs = await fetch_board(
+                client, SOURCES[company.source], company.board_token, limiter, sleep
+            )
     except BoardError as e:
         error, http_status = str(e), e.http_status
+    except TimeoutError:
+        error, http_status = "run deadline reached", None
     except Exception as e:  # one bad board never fails the run
         log.exception("unexpected error for %s", company.slug)
         error, http_status = f"unexpected {type(e).__name__}", None
@@ -200,17 +206,24 @@ async def ingest(
     day: date | None = None,
     client: httpx.AsyncClient | None = None,
     sleep: Sleep = asyncio.sleep,
+    max_seconds: float = RUN_DEADLINE,
 ) -> IngestSummary:
-    """Snapshot every board. Boards already stored for the day are not fetched again."""
+    """Snapshot every board. Pass day only in tests: boards show the present, not the past.
+
+    Boards already stored for the day are not fetched again."""
     day = day or datetime.now(UTC).date()
     limiters = {name: RateLimiter(s.min_interval, sleep) for name, s in SOURCES.items()}
+    deadline = asyncio.get_running_loop().time() + max_seconds
     own_client = client is None
     client = client or httpx.AsyncClient(
         headers={"User-Agent": user_agent()}, timeout=30, follow_redirects=True
     )
     try:
         outcomes = await asyncio.gather(
-            *(_ingest_board(c, day, store, client, limiters[c.source], sleep) for c in companies),
+            *(
+                _ingest_board(c, day, store, client, limiters[c.source], sleep, deadline)
+                for c in companies
+            ),
             return_exceptions=True,
         )
     finally:

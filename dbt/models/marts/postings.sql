@@ -34,7 +34,7 @@ select
     v.employment_type,
     v.workplace_type,
     o.url,
-    s.closed_date is null as is_open,
+    case when s.closed_date is not null then false when b.is_fresh then true end as is_open,
     o.published_date as board_published_date,
     f.first_seen_date,
     f.is_baseline as open_before_tracking,
@@ -42,7 +42,7 @@ select
     s.last_seen_date,
     s.closed_date,
     (coalesce(s.closed_date, s.last_seen_date) - s.opened_date)::int as days_open_observed,
-    case when s.closed_date is null
+    case when s.closed_date is null and b.is_fresh and o.published_date is not null
         then greatest(s.last_seen_date - o.published_date, 0)::int
     end as days_since_published,
     coalesce(r.repost_count, 0)::int as repost_count
@@ -50,4 +50,5 @@ from latest_observation as o
 inner join latest_version as v using (posting_id)
 inner join latest_spell as s using (posting_id)
 inner join first_spell as f using (posting_id)
+inner join {{ ref('int_boards') }} as b on o.board_key = b.board_key
 left join reposts as r using (posting_id)

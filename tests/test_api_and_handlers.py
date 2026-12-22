@@ -1,3 +1,5 @@
+import asyncio
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 import pytest
@@ -7,7 +9,9 @@ from fastapi.testclient import TestClient
 from reqtrail import handlers
 from reqtrail.api import IpRateLimiter, Marts, create_app
 from reqtrail.companies import load_companies
+from reqtrail.ingest import decode, encode, ingest
 from reqtrail.storage import LocalStore
+from reqtrail.transform import TransformError, check_freshness, transform
 
 
 def test_api_without_a_build_answers_503(tmp_path: Path) -> None:
@@ -17,13 +21,27 @@ def test_api_without_a_build_answers_503(tmp_path: Path) -> None:
     assert response.headers["cache-control"] == "no-store"
 
 
-def test_rate_limit_is_per_viewer(tmp_path: Path) -> None:
-    api = TestClient(create_app(Marts(LocalStore(tmp_path)), requests_per_minute=2))
-    one = {"CloudFront-Viewer-Address": "198.51.100.1:4000"}
-    codes = [api.get("/companies", headers=one).status_code for _ in range(3)]
-    assert codes == [503, 503, 429]
-    other = {"CloudFront-Viewer-Address": "2001:db8::1:4000"}
-    assert api.get("/companies", headers=other).status_code == 503
+def test_rate_limit_is_per_viewer_behind_cloudfront(tmp_path: Path) -> None:
+    marts = Marts(LocalStore(tmp_path))
+    api = TestClient(create_app(marts, requests_per_minute=2, origin_secret="s3cret"))
+
+    def call(address: str, secret: str = "s3cret") -> int:
+        headers = {"CloudFront-Viewer-Address": address, "X-Origin-Secret": secret}
+        return api.get("/companies", headers=headers).status_code
+
+    assert [call("198.51.100.1:4000") for _ in range(3)] == [503, 503, 429]
+    assert call("2001:db8::1:4000") == 503
+    assert call("203.0.113.9:1", secret="guess") == 403
+    assert api.get("/companies").status_code == 403
+
+
+def test_viewer_header_is_not_trusted_without_cloudfront(tmp_path: Path) -> None:
+    api = TestClient(create_app(Marts(LocalStore(tmp_path)), requests_per_minute=1))
+    codes = [
+        api.get("/companies", headers={"CloudFront-Viewer-Address": f"192.0.2.{n}:1"}).status_code
+        for n in range(2)
+    ]
+    assert codes == [503, 429]
 
 
 def test_rate_limiter_forgets_old_clients() -> None:
@@ -35,7 +53,13 @@ def test_rate_limiter_forgets_old_clients() -> None:
 def test_bad_seed_rows_are_rejected(tmp_path: Path) -> None:
     seed = tmp_path / "companies.csv"
     header = "slug,name,sector,source,board_token\n"
-    for row in ("../x,X,tech,lever,x", "x,X,tech,lever,a/b", "x,X,food,lever,x", "x,X,tech,z,x"):
+    for row in (
+        "../x,X,tech,lever,x",
+        "x,X,tech,lever,a/b",
+        "x,X,food,lever,x",
+        "x,X,tech,z,x",
+        "a,A,tech,lever,t\nb,B,tech,lever,t",
+    ):
         seed.write_text(header + row + "\n")
         with pytest.raises(ValueError):
             load_companies(seed)
@@ -95,3 +119,33 @@ def test_ingest_handler_raises_when_every_board_failed(
     monkeypatch.setattr("httpx.AsyncClient", lambda **_: client)
     with pytest.raises(RuntimeError, match="every board failed"):
         handlers.ingest_handler({}, None)
+
+
+def test_transform_publishes_then_alarms_when_a_source_is_mostly_down(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    raw, public = LocalStore(tmp_path / "raw-bucket"), LocalStore(tmp_path / "public-bucket")
+    monkeypatch.setenv("REQTRAIL_RAW_STORE", str(raw.root))
+    monkeypatch.setenv("REQTRAIL_PUBLIC_STORE", str(public.root))
+    monkeypatch.setenv("REQTRAIL_WORK_DIR", str(tmp_path / "work"))
+    boards = FakeBoards({"good": {"jobs": [{"id": 1, "title": "Engineer"}]}, "a": 403, "b": 403})
+    companies = [company("good", "ashby"), company("a"), company("b")]
+    asyncio.run(ingest(companies, raw, client=boards.client(), sleep=no_sleep))
+    with pytest.raises(TransformError, match="greenhouse 2/2"):
+        handlers.transform_handler({}, None)
+    assert public.read("data/manifest.json")
+
+
+def test_failed_snapshots_do_not_count_as_fresh(tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    old = datetime.now(UTC).date() - timedelta(days=5)
+    good = FakeBoards({"acme": {"jobs": [{"id": 1, "title": "Engineer"}]}})
+    asyncio.run(ingest([company("acme")], store, old, good.client(), no_sleep))
+    key = store.keys("raw")[0]
+    envelope = decode(store.read(key) or b"") | {"fetched_at": f"{old}T10:00:00+00:00"}
+    store.write(key, encode(envelope))
+    bad = FakeBoards({"acme": 500})
+    asyncio.run(ingest([company("acme")], store, client=bad.client(), sleep=no_sleep))
+    transform(tmp_path / "raw", tmp_path / "work", tmp_path / "public")
+    with pytest.raises(TransformError, match="freshness"):
+        check_freshness(tmp_path / "work")

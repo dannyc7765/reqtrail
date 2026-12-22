@@ -40,7 +40,9 @@ def build_site(data_dir: Path, out_dir: Path) -> int:
         for mart in manifest["files"]:
             path = (data_dir / f"{mart}.parquet").as_posix()
             con.execute(f"create view {mart} as select * from read_parquet('{path}')")
-        companies = _rows(con, "select * from companies order by lower(company_name)")
+        companies = _rows(
+            con, "select * from companies where is_tracked order by lower(company_name)"
+        )
         open_postings = _group(
             _rows(
                 con,

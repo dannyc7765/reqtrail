@@ -1,3 +1,4 @@
+import asyncio
 from datetime import date
 from pathlib import Path
 
@@ -95,3 +96,22 @@ def test_user_agent_names_the_bot(monkeypatch: pytest.MonkeyPatch) -> None:
     assert user_agent().startswith("reqtrail/")
     monkeypatch.setenv("REQTRAIL_CONTACT_URL", "https://example.test")
     assert "+https://example.test" in user_agent()
+
+
+async def test_a_hanging_source_does_not_cost_the_others_their_day(tmp_path: Path) -> None:
+    async def answer(request: httpx.Request) -> httpx.Response:
+        if "/hang/" in request.url.path:
+            await asyncio.sleep(60)
+        return httpx.Response(200, json=OK)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(answer)) as client:
+        summary = await ingest(
+            [company("hang"), company("good")],
+            LocalStore(tmp_path),
+            DAY,
+            client,
+            no_sleep,
+            max_seconds=0.5,
+        )
+    assert summary.as_dict()["failures"] == {"hang": "run deadline reached"}
+    assert summary.as_dict()["ok"] == 1

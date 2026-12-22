@@ -1,3 +1,9 @@
+# CloudFront sends this to the API, which refuses callers that go around CloudFront.
+resource "random_password" "origin" {
+  length  = 40
+  special = false
+}
+
 resource "aws_apigatewayv2_api" "api" {
   name          = "reqtrail"
   protocol_type = "HTTP"
@@ -126,6 +132,10 @@ resource "aws_cloudfront_distribution" "site" {
   origin {
     origin_id   = "api"
     domain_name = replace(aws_apigatewayv2_api.api.api_endpoint, "https://", "")
+    custom_header {
+      name  = "X-Origin-Secret"
+      value = random_password.origin.result
+    }
     custom_origin_config {
       http_port              = 80
       https_port             = 443

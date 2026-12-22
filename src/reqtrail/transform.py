@@ -4,6 +4,7 @@ import hashlib
 import json
 import logging
 import os
+import shutil
 import subprocess
 import sys
 from collections.abc import Sequence
@@ -72,11 +73,13 @@ def load_raw(raw_root: Path, db_path: Path) -> int:
     columns = ", ".join(f"{name}: '{kind}'" for name, kind in RAW_COLUMNS.items())
     with duckdb.connect(str(db_path)) as con:
         con.execute(f"set memory_limit = '{os.environ.get('REQTRAIL_DUCKDB_MEMORY', '4GB')}'")
+        # Each thread reserves a read buffer, so the thread count also bounds memory.
+        con.execute(f"set threads = {int(os.environ.get('REQTRAIL_DBT_THREADS', '4'))}")
         con.execute("create schema raw")
         con.execute(
             f"""create table raw.board_snapshots as
             select * from read_json(?, columns = {{{columns}}}, format = 'unstructured',
-                compression = 'gzip', maximum_object_size = 134217728, hive_partitioning = false)
+                compression = 'gzip', maximum_object_size = 33554432, hive_partitioning = false)
             """,
             [(raw_root / "**" / "*.json.gz").as_posix()],
         )
@@ -129,8 +132,13 @@ def _dataset_info(con: duckdb.DuckDBPyConnection) -> dict[str, Any]:
 
 
 def export_marts(db_path: Path, data_dir: Path) -> dict[str, Any]:
-    """Write each mart as Parquet plus a manifest with row counts and checksums."""
+    """Write each mart as Parquet plus a manifest with row counts and checksums.
+
+    The manifest points at copies whose path holds the checksum. They never change, so a reader
+    always gets the bytes its manifest describes, even during a publish.
+    """
     data_dir.mkdir(parents=True, exist_ok=True)
+    shutil.rmtree(data_dir / "v", ignore_errors=True)
     with duckdb.connect(str(db_path), read_only=True) as con:
         info = _dataset_info(con)
         files = {}
@@ -145,11 +153,15 @@ def export_marts(db_path: Path, data_dir: Path) -> dict[str, Any]:
             )
             row = con.execute(f"select count(*) from {mart}").fetchone()
             blob = path.read_bytes()
+            digest = hashlib.sha256(blob).hexdigest()
+            versioned = data_dir / "v" / digest[:16] / path.name
+            versioned.parent.mkdir(parents=True)
+            versioned.write_bytes(blob)
             files[mart] = {
-                "file": path.name,
+                "file": versioned.relative_to(data_dir).as_posix(),
                 "rows": row[0] if row else 0,
                 "bytes": len(blob),
-                "sha256": hashlib.sha256(blob).hexdigest(),
+                "sha256": digest,
             }
     manifest = {
         "built_at": datetime.now(UTC).isoformat(timespec="seconds"),
@@ -184,8 +196,29 @@ def check_freshness(work_dir: Path, dbt_dir: Path | None = None) -> None:
     )
 
 
+def check_health(work_dir: Path) -> None:
+    """Fail when most boards of one source failed in the latest snapshot."""
+    with duckdb.connect(str(work_dir / "reqtrail.duckdb"), read_only=True) as con:
+        bad = con.execute(
+            """select source,
+                count(*) filter (where status = 'failed') as failed, count(*) as boards
+            from stg_board_runs
+            where snapshot_date = (select max(snapshot_date) from stg_board_runs)
+            group by source having failed > boards / 2 order by source"""
+        ).fetchall()
+    if bad:
+        raise TransformError(
+            "most boards failed: " + ", ".join(f"{s} {failed}/{n}" for s, failed, n in bad)
+        )
+
+
 def publish(out_dir: Path, store: Store) -> int:
-    """Upload the site and marts. The manifest goes last, so readers never see it early."""
+    """Upload the site and marts, switch the manifest, then delete what nobody refers to.
+
+    The files of the previous build stay for one more run, for readers with an old manifest.
+    """
+    previous = json.loads(store.read("data/manifest.json") or b"{}")
+    in_use = {f"data/{f['file']}" for f in previous.get("files", {}).values()}
     local = LocalStore(out_dir)
     keys = [k for k in local.keys("") if k != "data/manifest.json"]
 
@@ -196,7 +229,8 @@ def publish(out_dir: Path, store: Store) -> int:
         list(pool.map(upload, keys))
     store.write("data/manifest.json", (out_dir / "data/manifest.json").read_bytes(), "no-cache")
     published = {*keys, "data/manifest.json"}
+    keep = published | in_use
     for key in store.keys("c/") + store.keys("data/"):
-        if key not in published:
+        if key not in keep:
             store.delete(key)
     return len(published)

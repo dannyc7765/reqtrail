@@ -5,18 +5,17 @@ import asyncio
 import json
 import logging
 import sys
-from datetime import date
 from pathlib import Path
 
 from reqtrail.companies import DEFAULT_PATH, load_companies
 from reqtrail.ingest import ingest
 from reqtrail.storage import LocalStore
-from reqtrail.transform import TransformError, check_freshness, transform
+from reqtrail.transform import TransformError, check_freshness, check_health, transform
 
 
 def _ingest(args: argparse.Namespace) -> int:
     companies = load_companies(args.companies)
-    summary = asyncio.run(ingest(companies, LocalStore(args.data), args.date)).as_dict()
+    summary = asyncio.run(ingest(companies, LocalStore(args.data))).as_dict()
     print(json.dumps(summary, indent=2))
     return 0 if summary["ok"] + summary["skipped"] else 1
 
@@ -25,6 +24,7 @@ def _transform(args: argparse.Namespace) -> int:
     result = transform(args.data / "raw", args.data / "work", args.data / "public")
     print(json.dumps(result.manifest, indent=2))
     if args.freshness:
+        check_health(args.data / "work")
         check_freshness(args.data / "work")
     return 0
 
@@ -64,9 +64,10 @@ def main() -> None:
         p.set_defaults(run=run)
         if name in ("up", "ingest"):
             p.add_argument("--companies", type=Path, default=DEFAULT_PATH)
-            p.add_argument("--date", type=date.fromisoformat, help="snapshot date (default: today)")
         if name in ("up", "transform"):
-            p.add_argument("--freshness", action="store_true", help="fail if data is stale")
+            p.add_argument(
+                "--freshness", action="store_true", help="fail if a source stopped delivering"
+            )
         if name in ("up", "serve"):
             p.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()

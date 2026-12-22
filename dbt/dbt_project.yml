@@ -7,6 +7,8 @@ macro-paths: [macros]
 test-paths: [tests]
 vars:
   repost_window_days: 90
+  # After this many days without a successful read, nobody knows what is still open.
+  stale_after_days: 7
 models:
   reqtrail:
     staging: {+materialized: view}

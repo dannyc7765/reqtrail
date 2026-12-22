@@ -9,7 +9,7 @@
 <thead><tr><th>Company</th><th>Sector</th><th>Board</th><th class="n">Open now</th><th class="n">Median days since published</th><th class="n">90+ days</th></tr></thead>
 <tbody>
 {% for c in companies %}
-<tr data-s="{{ (c.company_name ~ ' ' ~ c.sector ~ ' ' ~ c.source)|lower }}"><td><a href="c/{{ c.company_slug }}/">{{ c.company_name }}</a></td><td>{{ c.sector }}</td><td>{{ c.source }}</td><td class="n">{{ (c.open_postings if c.observed_days else none)|num }}</td><td class="n">{{ c.median_days_since_published|num }}</td><td class="n">{{ (c.open_90_days_or_more if c.observed_days else none)|num }}</td></tr>
+<tr data-s="{{ (c.company_name ~ ' ' ~ c.sector ~ ' ' ~ c.source)|lower }}"><td><a href="c/{{ c.company_slug }}/">{{ c.company_name }}</a></td><td>{{ c.sector }}</td><td>{{ c.source }}</td><td class="n">{{ c.open_postings|num }}</td><td class="n">{{ c.median_days_since_published|num }}</td><td class="n">{{ c.open_90_days_or_more|num }}</td></tr>
 {% endfor %}
 </tbody></table></div>
 <p class="muted">Days since published use the date each board reports. Ashby reports the last time a job was published, so its numbers are a minimum.</p>
@@ -17,7 +17,7 @@
 <p>Free to use, as Parquet. Row counts and checksums are in <a href="data/manifest.json">manifest.json</a>.</p>
 <ul>
 {% for name, f in m.files.items() %}
-<li><a href="data/{{ f.file }}">{{ f.file }}</a> <span class="muted">{{ f.rows|num }} rows</span></li>
+<li><a href="data/{{ name }}.parquet">{{ name }}.parquet</a> <span class="muted">{{ f.rows|num }} rows</span></li>
 {% endfor %}
 </ul>
 {% if not m.trends_available %}

@@ -5,10 +5,10 @@
 <h1>{{ c.company_name }}</h1>
 <p class="muted">{{ c.sector }}, {{ c.source }} board{% if c.first_observed_date %}, tracked since {{ c.first_observed_date }}{% endif %}</p>
 {% if not c.observed_days %}
-<p class="notice">This board has not answered yet, so there is nothing to show.</p>
+<p class="notice">This board has not been read successfully yet, so there is nothing to show.</p>
 {% else %}
 {% if c.last_observed_date|string != m.last_snapshot_date %}
-<p class="notice">This board was last read on {{ c.last_observed_date }}. Postings are shown as they were that day.</p>
+<p class="notice">This board was last read on {{ c.last_observed_date }}. {% if c.open_postings is none %}That is too long ago to say what is still open.{% else %}Postings are shown as they were that day.{% endif %}</p>
 {% endif %}
 <dl class="stats">
 <div><dt>Open now</dt><dd>{{ c.open_postings|num }}</dd></div>
@@ -40,9 +40,9 @@
 <tr><td>{{ link(p) }}</td><td>{{ p.location or '' }}</td><td class="d">{{ p.board_published_date or '' }}</td><td class="n">{{ p.days_since_published|num }}</td><td class="n">{{ p.repost_count }}</td></tr>
 {% endfor %}
 </tbody></table></div>
-{% if c.open_postings > open_postings|length %}<p class="muted">Showing {{ open_postings|length }} of {{ c.open_postings|num }}. The full list is in the <a href="{{ root }}#data">dataset</a>.</p>{% endif %}
+{% if (c.open_postings or 0) > open_postings|length %}<p class="muted">Showing {{ open_postings|length }} of {{ c.open_postings|num }}. The full list is in the <a href="{{ root }}#data">dataset</a>.</p>{% endif %}
 {% else %}
-<p class="muted">No open postings.</p>
+<p class="muted">{{ 'Unknown.' if c.open_postings is none else 'No open postings.' }}</p>
 {% endif %}
 {% endif %}
 {% endblock %}

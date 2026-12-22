@@ -38,7 +38,10 @@ locals {
       timeout = 15
       memory  = 1024
       disk    = 512
-      env     = { REQTRAIL_PUBLIC_STORE = "s3://${aws_s3_bucket.public.bucket}" }
+      env = {
+        REQTRAIL_PUBLIC_STORE  = "s3://${aws_s3_bucket.public.bucket}"
+        REQTRAIL_ORIGIN_SECRET = random_password.origin.result
+      }
       access = [
         { Effect = "Allow", Action = ["s3:GetObject"], Resource = ["${local.public}/data/*"] },
         { Effect = "Allow", Action = ["s3:ListBucket"], Resource = [local.public] },

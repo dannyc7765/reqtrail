@@ -13,7 +13,6 @@ models:
     columns:
       - {name: posting_id, data_tests: [unique, not_null]}
       - {name: title, data_tests: [not_null]}
-      - {name: is_open, data_tests: [not_null]}
       - name: company_slug
         data_tests: [{relationships: {arguments: {to: ref('companies'), field: company_slug}}}]
   - name: posting_history

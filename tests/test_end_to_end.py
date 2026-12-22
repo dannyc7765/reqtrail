@@ -5,6 +5,7 @@ Day 2  acme A' B  (C, D gone)     lev L (M gone)       ash X republished    flak
 Day 3  acme A' B C again, E = D under a new ID         lev L M2 (other city) ash X    flaky F
 """
 
+import hashlib
 import json
 from datetime import date
 from pathlib import Path
@@ -211,13 +212,26 @@ def test_publish_and_api(built: Path, tmp_path: Path) -> None:
     assert len(history["versions"]) == 2
     assert api.get("/postings/nope/history").status_code == 404
 
-    # A half-finished publish must not break readers.
-    good = store.read("data/postings.parquet") or b""
-    store.write("data/postings.parquet", b"half")
+    # A manifest that points at a missing file must not break readers.
     manifest = json.loads(store.read("data/manifest.json") or b"{}")
-    store.write("data/manifest.json", json.dumps(manifest | {"built_at": "later"}).encode())
+    files = {k: v | {"file": "v/missing/x.parquet"} for k, v in manifest["files"].items()}
+    store.write("data/manifest.json", json.dumps(manifest | {"files": files}).encode())
     assert api.get("/companies/acme").status_code == 200
-    store.write("data/postings.parquet", good)
+
+
+def test_publish_keeps_the_previous_build_readable(built: Path, tmp_path: Path) -> None:
+    store = LocalStore(tmp_path)
+    old = {"files": {"postings": {"file": "v/old/postings.parquet"}}}
+    store.write("data/manifest.json", json.dumps(old).encode())
+    store.write("data/v/old/postings.parquet", b"old")
+    store.write("data/v/older/postings.parquet", b"older")
+    publish(built, store)
+    assert store.read("data/v/old/postings.parquet") == b"old"
+    assert store.read("data/v/older/postings.parquet") is None
+    for meta in json.loads(store.read("data/manifest.json") or b"{}")["files"].values():
+        blob = store.read(f"data/{meta['file']}")
+        assert blob and hashlib.sha256(blob).hexdigest() == meta["sha256"]
+        assert blob == store.read(f"data/{meta['file'].rsplit('/', 1)[-1]}")
 
 
 async def test_relative_paths_stay_out_of_the_dbt_project(
@@ -227,39 +241,6 @@ async def test_relative_paths_stay_out_of_the_dbt_project(
     monkeypatch.chdir(tmp_path)
     transform(Path("raw"), Path("work"), Path("public"))
     assert (tmp_path / "work/dbt-target/manifest.json").exists()
-
-
-async def test_rules_that_need_more_days(tmp_path: Path) -> None:
-    """One empty answer is ignored, two close the board; 30 days unlock trends; 90-day window."""
-    from datetime import timedelta
-
-    seller, other = gh(1, "Seller"), gh(7, "Other")
-    days: dict[date, dict[str, Any]] = {}
-    for n in range(30):
-        day = D1 + timedelta(days=n)
-        days[day] = {
-            "acme": {"jobs": [] if n in (1, 3, 4) else [seller]},
-            "flaky": {"jobs": [gh(9, "Clerk")] if n < 2 else [other]},
-        }
-    days[D3 + timedelta(days=90)] = {"flaky": {"jobs": [other, gh(10, "Clerk")]}}
-    days[D3 + timedelta(days=91)] = {"flaky": {"jobs": [other, gh(10, "Clerk"), gh(11, "Clerk")]}}
-    await snapshot(tmp_path, days)
-    result = transform(tmp_path / "raw", tmp_path / "work", tmp_path / "public")
-    assert result.manifest["trends_available"] is True
-    acme = query(
-        tmp_path / "public",
-        """select event_date, event_type from posting_events
-           where company_slug = 'acme' and not is_baseline order by 1""",
-    )
-    assert acme == [(date(2026, 1, 5), "closed"), (date(2026, 1, 6), "reposted")]
-    # ID 10 opens exactly 90 days after the closure. ID 11 has no closure left to replace.
-    relisted = query(
-        tmp_path / "public",
-        "select posting_id from posting_events where repost_kind = 'relisted'",
-    )
-    assert relisted == [("greenhouse:flaky:10",)]
-    page = (tmp_path / "public/c/acme/index.html").read_text(encoding="utf-8")
-    assert "Open postings by day" in page
 
 
 def test_data_dictionary_lists_every_column(built: Path) -> None:

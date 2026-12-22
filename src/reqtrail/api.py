@@ -1,6 +1,7 @@
 """Read-only API over the published Parquet marts."""
 
 import hashlib
+import hmac
 import json
 import logging
 import tempfile
@@ -99,15 +100,18 @@ class IpRateLimiter:
         return allowed
 
 
-def client_address(request: Request) -> str:
+def client_address(request: Request, behind_cloudfront: bool) -> str:
     """CloudFront sends "ip:port" of the viewer; without CloudFront use the socket peer."""
-    viewer = request.headers.get("cloudfront-viewer-address")
+    viewer = request.headers.get("cloudfront-viewer-address") if behind_cloudfront else None
     if viewer:
         return viewer.rsplit(":", 1)[0]
     return request.client.host if request.client else "unknown"
 
 
-def create_app(marts: Marts, requests_per_minute: int = 60) -> FastAPI:
+def create_app(
+    marts: Marts, requests_per_minute: int = 60, origin_secret: str | None = None
+) -> FastAPI:
+    """With origin_secret, only answer requests that came through our CloudFront."""
     app = FastAPI(
         title="Reqtrail API",
         version=__version__,
@@ -123,7 +127,11 @@ def create_app(marts: Marts, requests_per_minute: int = 60) -> FastAPI:
         request: Request, call_next: Callable[[Request], Awaitable[Response]]
     ) -> Response:
         is_api = request.url.path.startswith(("/companies", "/postings", "/api"))
-        if is_api and not limiter.allow(client_address(request)):
+        if origin_secret and not hmac.compare_digest(
+            request.headers.get("x-origin-secret", "").encode(), origin_secret.encode()
+        ):
+            return JSONResponse({"detail": "Forbidden"}, status_code=403)
+        if is_api and not limiter.allow(client_address(request, bool(origin_secret))):
             return JSONResponse(
                 {"detail": "Too many requests"},
                 status_code=429,
@@ -159,7 +167,8 @@ def create_app(marts: Marts, requests_per_minute: int = 60) -> FastAPI:
         limit: Annotated[int, Query(ge=1, le=500)] = 100,
         offset: Annotated[int, Query(ge=0, le=100_000)] = 0,
     ) -> dict[str, Any]:
-        where = """where (?1::varchar is null or contains(lower(company_name), lower(?1)))
+        where = """where is_tracked
+            and (?1::varchar is null or contains(lower(company_name), lower(?1)))
             and (?2::varchar is null or sector = ?2) and (?3::varchar is null or source = ?3)"""
         rows = marts.rows(
             f"""select *, count(*) over () as total from companies {where}

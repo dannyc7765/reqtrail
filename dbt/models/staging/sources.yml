@@ -11,6 +11,9 @@ sources:
           freshness:
             warn_after: {count: 26, period: hour}
             error_after: {count: 50, period: hour}
+            # Failed attempts are not fresh data. A single failing source is caught by
+            # reqtrail.transform.check_health.
+            filter: status = 'ok'
         columns:
           - name: status
             data_tests:
