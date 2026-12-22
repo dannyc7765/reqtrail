@@ -220,6 +220,15 @@ def test_publish_and_api(built: Path, tmp_path: Path) -> None:
     store.write("data/postings.parquet", good)
 
 
+async def test_relative_paths_stay_out_of_the_dbt_project(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    await snapshot(tmp_path, {D1: DAYS[D1]})
+    monkeypatch.chdir(tmp_path)
+    transform(Path("raw"), Path("work"), Path("public"))
+    assert (tmp_path / "work/dbt-target/manifest.json").exists()
+
+
 async def test_rules_that_need_more_days(tmp_path: Path) -> None:
     """One empty answer is ignored, two close the board; 30 days unlock trends; 90-day window."""
     from datetime import timedelta

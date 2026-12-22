@@ -164,6 +164,7 @@ def transform(
 ) -> TransformResult:
     """Build everything. Nothing is written to out_dir unless every dbt test passes."""
     dbt_dir = dbt_dir or default_dbt_dir()
+    work_dir = work_dir.resolve()  # dbt changes directory, so relative paths would move
     db_path = work_dir / "reqtrail.duckdb"
     log.info("loaded %d snapshots", load_raw(raw_root, db_path))
     run_dbt(["build"], db_path, dbt_dir, work_dir)
@@ -173,6 +174,7 @@ def transform(
 
 
 def check_freshness(work_dir: Path, dbt_dir: Path | None = None) -> None:
+    work_dir = work_dir.resolve()
     run_dbt(
         ["source", "freshness"],
         work_dir / "reqtrail.duckdb",
