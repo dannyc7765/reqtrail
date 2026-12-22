@@ -1,5 +1,5 @@
 -- One row per board, with the company it belongs to now. Every tracked board leaves a snapshot
--- each day, even a failed one, so a board without recent snapshots is no longer tracked.
+-- each day, even a failed one, so a board without a snapshot on the latest day was dropped.
 with latest_run as (
     select * from {{ ref('stg_board_runs') }}
     qualify row_number() over (partition by board_key order by snapshot_date desc) = 1
@@ -7,9 +7,7 @@ with latest_run as (
 observed as (
     select
         board_key,
-        min(snapshot_date) as first_observed_date,
-        max(snapshot_date) as last_observed_date,
-        count(*) as observed_days
+        max(snapshot_date) as last_observed_date
     from {{ ref('int_board_days') }}
     group by board_key
 ),
@@ -25,10 +23,7 @@ boards as (
         r.source,
         r.board_token,
         r.status as last_run_status,
-        o.first_observed_date,
-        o.last_observed_date,
-        coalesce(o.observed_days, 0) as observed_days,
-        r.snapshot_date >= l.latest_date - {{ var('stale_after_days') }} as has_recent_run,
+        r.snapshot_date = l.latest_date as has_latest_run,
         coalesce(o.last_observed_date >= l.latest_date - {{ var('stale_after_days') }}, false)
             as has_recent_observation,
         -- a company that moved to another job board keeps only the newest one
@@ -41,6 +36,6 @@ boards as (
 )
 select
     *,
-    is_company_board and has_recent_run as is_tracked,
-    is_company_board and has_recent_run and has_recent_observation as is_fresh
+    is_company_board and has_latest_run as is_tracked,
+    is_company_board and has_latest_run and has_recent_observation as is_fresh
 from boards

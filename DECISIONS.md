@@ -21,7 +21,7 @@
 - **`company_daily` is withheld** from the dataset, API and site until 30 snapshot days exist, because it is the trend data.
 - **One container image, three Lambdas.** dbt and DuckDB exceed the zip limit, and one image is simpler to build and test.
 - **dbt runs in a subprocess with thread locks,** because Lambda has no `/dev/shm`. CI runs the image with the same restriction.
-- **Transform follows ingest** through a Lambda success destination rather than a second schedule, so it never starts early.
+- **Transform follows ingest** through a Lambda success destination rather than a second schedule, so it never starts early. It is not retried: the next day rebuilds everything.
 - **Rate limiting without WAF,** which would use up the budget. API Gateway limits the total, and the app limits each viewer per Lambda instance. CloudFront sends a secret header, so the API cannot be called around it.
 - **Deploy role with a permissions boundary.** Roles created by the pipeline can only touch Reqtrail's buckets, functions and logs.
 - **OIDC subject uses GitHub's immutable format** (`repo:owner@id/repo@id`), which this repo issues by default.

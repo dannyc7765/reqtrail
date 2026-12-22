@@ -88,7 +88,7 @@ One row per posting ID, with its latest values.
 | `company_slug`, `source` | The company and job board. |
 | `title`, `location`, `department`, `team`, `employment_type`, `workplace_type` | As the board shows them. Greenhouse gives only title and location. |
 | `url` | Link to the posting. |
-| `is_open` | Present on the last observed day. Null when nobody knows: the board has not been read for 7 days, or the company left it. |
+| `is_open` | Present on the last observed day. Null when nobody knows: the board has not been read for 7 days, the company left it, or the company is no longer tracked. |
 | `board_published_date` | The date the board reports. [It means something different on each board.](docs/definitions.md#days-open) |
 | `first_seen_date` | First day in a snapshot. |
 | `open_before_tracking` | Already open on the board's first observed day. |

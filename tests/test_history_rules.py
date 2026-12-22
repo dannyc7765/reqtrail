@@ -45,6 +45,9 @@ def boards_on(n: int) -> list[tuple[Company, Any]]:
         seen.append((board("window"), jobs(OTHER, (10, "Clerk"))))
     if n == 93:
         seen.append((board("window"), jobs(OTHER, (10, "Clerk"), (11, "Clerk"))))
+    if n == 92:
+        # Dropped from the list one day before the end.
+        seen.append((board("dropped"), jobs((1, "A"))))
     if n < 30 or n >= 92:
         # The first answer is empty, so the baseline is day 1.
         seen.append((board("late"), jobs() if n == 0 else jobs((1, "A"), (2, "B"))))
@@ -132,14 +135,18 @@ def test_company_that_moves_boards(con: duckdb.DuckDBPyConnection) -> None:
         ("greenhouse:before:2", None),
         ("greenhouse:z-after:5", True),
     ]
-    company = "select board_token, open_postings from companies where company_slug = 'mover'"
-    assert con.execute(company).fetchall() == [("z-after", 1)]
+    company = """select board_token, open_postings, first_observed_date, observed_days
+        from companies where company_slug = 'mover'"""
+    assert con.execute(company).fetchall() == [("z-after", 1, day(0), 32)]
     assert events(con, "mover") == []
 
 
 def test_company_no_longer_tracked(con: duckdb.DuckDBPyConnection) -> None:
-    row = "select is_tracked, open_postings from companies where company_slug = 'blink'"
-    assert con.execute(row).fetchall() == [(False, None)]
+    for slug in ("blink", "dropped"):
+        row = "select is_tracked, open_postings from companies where company_slug = ?"
+        assert con.execute(row, [slug]).fetchall() == [(False, None)]
+        is_open = "select distinct is_open from postings where company_slug = ?"
+        assert con.execute(is_open, [slug]).fetchall() == [(None,)]
     assert not (public(con) / "c/blink").exists()
     assert (public(con) / "c/late/index.html").exists()
 

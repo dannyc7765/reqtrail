@@ -31,6 +31,7 @@ locals {
       access = [
         { Effect = "Allow", Action = ["s3:GetObject"], Resource = ["${local.raw}/raw/*"] },
         { Effect = "Allow", Action = ["s3:PutObject", "s3:DeleteObject"], Resource = ["${local.public}/*"] },
+        { Effect = "Allow", Action = ["s3:GetObject"], Resource = ["${local.public}/data/manifest.json"] },
         { Effect = "Allow", Action = ["s3:ListBucket"], Resource = [local.raw, local.public] },
       ]
     }
@@ -146,6 +147,13 @@ resource "aws_scheduler_schedule" "daily" {
     input    = "{}"
   }
   depends_on = [aws_iam_role_policy.scheduler]
+}
+
+# The transform raises after publishing when a source is down, so a retry would only repeat the
+# work and delete the previous build too early. The next daily run rebuilds everything anyway.
+resource "aws_lambda_function_event_invoke_config" "transform" {
+  function_name          = aws_lambda_function.function["transform"].function_name
+  maximum_retry_attempts = 0
 }
 
 resource "aws_lambda_function_event_invoke_config" "ingest" {
