@@ -1,0 +1,201 @@
+slug,name,sector,source,board_token
+abridge,Abridge,health,ashby,abridge
+acorns,Acorns,finance,ashby,acorns
+affirm,Affirm,finance,greenhouse,affirm
+airbnb,Airbnb,tech,greenhouse,airbnb
+akuna-capital,Akuna Capital,finance,greenhouse,akunacapital
+aledade,Aledade,health,lever,aledade
+alloy,Alloy,finance,greenhouse,alloy
+alpaca,Alpaca,finance,greenhouse,alpaca
+alphasense,AlphaSense,finance,greenhouse,alphasense
+ambience-healthcare,Ambience Healthcare,health,ashby,ambiencehealthcare
+amplitude,Amplitude,tech,ashby,amplitude
+anchorage-digital,Anchorage Digital,finance,lever,anchorage
+angellist,AngelList,finance,lever,angellist
+anthropic,Anthropic,tech,greenhouse,anthropic
+anyscale,Anyscale,tech,ashby,anyscale
+aquatic-capital,Aquatic Capital,finance,greenhouse,aquaticcapitalmanagement
+asana,Asana,tech,greenhouse,asana
+baseten,Baseten,tech,ashby,baseten
+belvedere-trading,Belvedere Trading,finance,lever,belvederetrading
+benchling,Benchling,health,ashby,benchling
+betterment,Betterment,finance,greenhouse,betterment
+big-health,Big Health,health,lever,bighealth
+bill,BILL,finance,greenhouse,billcom
+bitgo,BitGo,finance,greenhouse,bitgo
+blend,Blend,finance,greenhouse,blend
+brex,Brex,finance,greenhouse,brex
+brightwheel,brightwheel,tech,ashby,brightwheel
+candid-health,Candid Health,health,ashby,candidhealth
+carta,Carta,finance,greenhouse,carta
+chai-discovery,Chai Discovery,health,ashby,chaidiscovery
+chime,Chime,finance,greenhouse,chime
+circle-so,Circle.so,tech,ashby,circle
+clear-street,Clear Street,finance,greenhouse,clearstreet
+clickup,ClickUp,tech,ashby,clickup
+cloudflare,Cloudflare,tech,greenhouse,cloudflare
+clover-health,Clover Health,health,greenhouse,cloverhealth
+coalition,Coalition,finance,greenhouse,coalition
+coinbase,Coinbase,finance,greenhouse,coinbase
+collective-health,Collective Health,health,greenhouse,collectivehealth
+column,Column,finance,ashby,column
+commure,Commure,health,ashby,commure
+consensys,Consensys,finance,greenhouse,consensys
+cribl,Cribl,tech,ashby,cribl
+crusoe,Crusoe,tech,ashby,crusoe
+databricks,Databricks,tech,greenhouse,databricks
+datadog,Datadog,tech,greenhouse,datadog
+decagon,Decagon,tech,ashby,decagon
+discord,Discord,tech,greenhouse,discord
+docker,Docker,tech,ashby,docker
+doximity,Doximity,health,greenhouse,doximity
+drata,Drata,tech,ashby,drata
+dropbox,Dropbox,tech,greenhouse,dropbox
+drw,DRW,finance,greenhouse,drweng
+dun-bradstreet,Dun & Bradstreet,finance,lever,dnb
+duolingo,Duolingo,tech,greenhouse,duolingo
+earnin,EarnIn,finance,greenhouse,earnin
+elastic,Elastic,tech,greenhouse,elastic
+elation-health,Elation Health,health,greenhouse,elationhealth
+enveda,Enveda,health,lever,enveda
+epic-games,Epic Games,tech,greenhouse,epicgames
+ethos,Ethos,finance,greenhouse,ethoslife
+fastly,Fastly,tech,greenhouse,fastly
+figma,Figma,tech,greenhouse,figma
+figure,Figure,finance,greenhouse,figure
+finch-care,Finch Care,health,ashby,finch
+fireblocks,Fireblocks,finance,greenhouse,fireblocks
+flatiron-health,Flatiron Health,health,greenhouse,flatironhealth
+formation-bio,Formation Bio,health,ashby,formationbio
+forter,Forter,finance,greenhouse,forter
+freenome,Freenome,health,greenhouse,freenome
+galaxy-digital,Galaxy Digital,finance,greenhouse,galaxydigitalservices
+garner-health,Garner Health,health,greenhouse,garnerhealth
+gemini,Gemini,finance,greenhouse,gemini
+gitlab,GitLab,tech,greenhouse,gitlab
+goodrx,GoodRx,health,ashby,goodrx
+gopuff,Gopuff,tech,lever,gopuff
+greenlight,Greenlight,finance,lever,greenlight
+headway,Headway,health,ashby,headway
+hermeus,Hermeus,tech,lever,hermeus
+hometap,Hometap,finance,greenhouse,hometap
+honor,Honor,health,greenhouse,honor
+hubspot,HubSpot,tech,greenhouse,hubspotjobs
+hudson-river-trading,Hudson River Trading,finance,greenhouse,wehrtyou
+imc-trading,IMC Trading,finance,greenhouse,imc
+included-health,Included Health,health,lever,includedhealth
+insitro,insitro,health,ashby,insitro
+instacart,Instacart,tech,greenhouse,instacart
+iterable,Iterable,tech,ashby,iterable
+jane-street,Jane Street,finance,greenhouse,janestreet
+jump-trading,Jump Trading,finance,greenhouse,jumptrading
+jumpcloud,JumpCloud,tech,lever,jumpcloud
+kalshi,Kalshi,finance,ashby,kalshi
+kikoff,Kikoff,finance,greenhouse,kikoff
+klaviyo,Klaviyo,tech,greenhouse,klaviyo
+komodo-health,Komodo Health,health,greenhouse,komodohealth
+kraken,Kraken,finance,ashby,kraken.com
+lambda,Lambda,tech,ashby,lambda
+langchain,LangChain,tech,ashby,langchain
+lemonade,Lemonade,finance,ashby,lemonade
+lendingtree,LendingTree,finance,greenhouse,lendingtree
+linear,Linear,tech,ashby,linear
+lithic,Lithic,finance,greenhouse,lithic
+lyft,Lyft,tech,greenhouse,lyft
+lyra-health,Lyra Health,health,lever,lyrahealth
+match-group,Match Group,tech,lever,matchgroup
+maven-clinic,Maven Clinic,health,greenhouse,mavenclinic
+mercury,Mercury,finance,greenhouse,mercury
+metabase,Metabase,tech,lever,metabase
+modal,Modal,tech,ashby,modal
+modern-health,Modern Health,health,greenhouse,modernhealth
+modern-treasury,Modern Treasury,finance,ashby,moderntreasury
+mongodb,MongoDB,tech,greenhouse,mongodb
+natera,Natera,health,greenhouse,natera
+nerdwallet,NerdWallet,finance,ashby,nerdwallet
+neuralink,Neuralink,health,greenhouse,neuralink
+new-relic,New Relic,tech,greenhouse,newrelic
+next-insurance,NEXT Insurance,finance,greenhouse,nextinsurance66
+nomi-health,Nomi Health,health,lever,nomihealth
+notion,Notion,tech,ashby,notion
+octaura,Octaura,finance,greenhouse,octaura
+okta,Okta,tech,greenhouse,okta
+olema-oncology,Olema Oncology,health,greenhouse,olema
+omada-health,Omada Health,health,greenhouse,omadahealth
+one-medical,One Medical,health,greenhouse,onemedical
+openai,OpenAI,tech,ashby,openai
+oportun,Oportun,finance,greenhouse,oportun
+oscar-health,Oscar Health,health,greenhouse,oscar
+outreach,Outreach,tech,lever,outreach
+pagerduty,PagerDuty,tech,greenhouse,pagerduty
+palantir,Palantir,tech,lever,palantir
+parsley-health,Parsley Health,health,greenhouse,parsleyhealth
+pathai,PathAI,health,greenhouse,pathai
+pattern,Pattern,tech,lever,pattern
+paxos,Paxos,finance,ashby,paxos
+payoneer,Payoneer,finance,greenhouse,payoneer
+perplexity,Perplexity,tech,ashby,perplexity
+phantom,Phantom,finance,ashby,phantom
+pinecone,Pinecone,tech,ashby,pinecone
+pinterest,Pinterest,tech,greenhouse,pinterest
+plaid,Plaid,finance,ashby,plaid
+plenful,Plenful,health,ashby,plenful
+point72,Point72,finance,greenhouse,point72
+polymarket,Polymarket,finance,ashby,polymarket
+posthog,PostHog,tech,ashby,posthog
+quantcast,Quantcast,tech,ashby,quantcast
+quora,Quora,tech,ashby,quora
+ramp,Ramp,finance,ashby,ramp
+recursion,Recursion,health,greenhouse,recursionpharmaceuticals
+reddit,Reddit,tech,greenhouse,reddit
+replit,Replit,tech,ashby,replit
+rho,Rho,finance,ashby,rho
+ripple,Ripple,finance,greenhouse,ripple
+ro,Ro,health,lever,ro
+robinhood,Robinhood,finance,greenhouse,robinhood
+roblox,Roblox,tech,greenhouse,roblox
+rocket-money,Rocket Money,finance,greenhouse,truebill
+rogo,Rogo,finance,ashby,rogo
+rubrik,Rubrik,tech,greenhouse,rubrik
+runway,Runway,tech,ashby,runway
+samsara,Samsara,tech,greenhouse,samsara
+sardine,Sardine,finance,ashby,sardine
+saronic,Saronic,tech,ashby,saronic
+scale-ai,Scale AI,tech,greenhouse,scaleai
+schonfeld,Schonfeld,finance,greenhouse,schonfeld
+sentry,Sentry,tech,ashby,sentry
+sierra,Sierra,tech,ashby,sierra
+snowflake,Snowflake,tech,ashby,snowflake
+sofi,SoFi,finance,greenhouse,sofi
+sonatype,Sonatype,tech,lever,sonatype
+squarespace,Squarespace,tech,greenhouse,squarespace
+stripe,Stripe,tech,greenhouse,stripe
+strive-health,Strive Health,health,greenhouse,strivehealth
+suno,Suno,tech,ashby,suno
+tala,Tala,finance,lever,tala
+talkspace,Talkspace,health,greenhouse,talkspace
+tennr,Tennr,health,ashby,tennr
+thumbtack,Thumbtack,tech,ashby,thumbtack
+titan,Titan,finance,ashby,titan
+toast,Toast,tech,greenhouse,toast
+tower-research,Tower Research,finance,greenhouse,towerresearchcapital
+truveta,Truveta,health,greenhouse,truveta
+twilio,Twilio,tech,greenhouse,twilio
+twitch,Twitch,tech,greenhouse,twitch
+uniswap-labs,Uniswap Labs,finance,ashby,uniswap
+upstart,Upstart,finance,greenhouse,upstart
+valon,Valon,finance,ashby,valon
+vanta,Vanta,tech,ashby,vanta
+veeva-systems,Veeva Systems,health,lever,veeva
+verkada,Verkada,tech,greenhouse,verkada
+virta-health,Virta Health,health,ashby,virtahealth
+virtu-financial,Virtu Financial,finance,greenhouse,virtu
+voltus,Voltus,tech,lever,voltus
+watershed,Watershed,tech,ashby,watershed
+wealthfront,Wealthfront,finance,lever,wealthfront
+webflow,Webflow,tech,ashby,webflow
+whoop,WHOOP,tech,ashby,whoop
+writer,Writer,tech,ashby,writer
+zocdoc,Zocdoc,health,greenhouse,zocdoc
+zoox,Zoox,tech,lever,zoox
+zscaler,Zscaler,tech,greenhouse,zscaler
