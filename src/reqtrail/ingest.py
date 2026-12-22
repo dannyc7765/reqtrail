@@ -122,6 +122,7 @@ class BoardResult:
     status: str  # ok | failed | skipped
     job_count: int
     error: str | None = None
+    stored: bool = True
 
 
 @dataclass(frozen=True)
@@ -140,6 +141,7 @@ class IngestSummary:
             "snapshot_date": self.snapshot_date.isoformat(),
             "boards": len(self.results),
             **{s: sum(r.status == s for r in self.results) for s in ("ok", "failed", "skipped")},
+            "not_stored": sum(not r.stored for r in self.results),
             "postings": sum(r.job_count for r in self.results),
             "by_source": {k: dict(v) for k, v in sorted(by_source.items())},
             "failures": {r.company.slug: r.error for r in self.results if r.status == "failed"},
@@ -235,7 +237,9 @@ async def ingest(
             results.append(outcome)
         elif isinstance(outcome, Exception):  # e.g. the snapshot could not be stored
             log.error("could not store %s: %r", company.slug, outcome)
-            results.append(BoardResult(company, "failed", 0, f"storage: {type(outcome).__name__}"))
+            results.append(
+                BoardResult(company, "failed", 0, f"storage: {type(outcome).__name__}", False)
+            )
         else:
             raise outcome
     return IngestSummary(day, results)

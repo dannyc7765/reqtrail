@@ -121,6 +121,31 @@ def test_ingest_handler_raises_when_every_board_failed(
         handlers.ingest_handler({}, None)
 
 
+def test_ingest_handler_raises_when_a_snapshot_was_not_stored(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The retry then stores only what is missing."""
+    boards = FakeBoards({t: {"jobs": [{"id": 1, "title": "Engineer"}]} for t in ("a", "b")})
+    broken = {"b"}
+
+    class Flaky(LocalStore):
+        def write(self, key: str, data: bytes, cache_control: str | None = None) -> None:
+            if broken and key.endswith("/b.json.gz"):
+                broken.clear()
+                raise OSError("no answer")
+            super().write(key, data, cache_control)
+
+    monkeypatch.setenv("REQTRAIL_RAW_STORE", "unused")
+    monkeypatch.setattr("reqtrail.handlers.open_store", lambda _: Flaky(tmp_path))
+    monkeypatch.setattr("reqtrail.companies.load_companies", lambda: [company("a"), company("b")])
+    clients = [boards.client(), boards.client()]
+    monkeypatch.setattr("httpx.AsyncClient", lambda **_: clients.pop())
+    with pytest.raises(RuntimeError, match="1 snapshots could not be stored"):
+        handlers.ingest_handler({}, None)
+    summary = handlers.ingest_handler({}, None)
+    assert (summary["skipped"], summary["ok"]) == (1, 1)
+
+
 def test_transform_publishes_then_alarms_when_a_source_is_mostly_down(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:

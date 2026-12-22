@@ -26,6 +26,9 @@ def ingest_handler(event: dict[str, Any], context: object) -> dict[str, Any]:
     log.info(json.dumps(summary))
     if summary["ok"] + summary["skipped"] == 0:
         raise RuntimeError("every board failed")
+    if summary["not_stored"]:
+        # A tracked board must leave a snapshot every day. Lambda retries, and only fills the gap.
+        raise RuntimeError(f"{summary['not_stored']} snapshots could not be stored")
     return summary
 
 
