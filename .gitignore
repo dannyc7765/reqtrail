@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.egg-info/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+/data/
+dbt/target/
+dbt/logs/
+logs/
+.terraform/
+*.tfstate*
+*.tfvars
+*.tfplan
+dbt/.user.yml
