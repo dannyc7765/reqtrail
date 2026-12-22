@@ -8,7 +8,9 @@
 
 Reqtrail snapshots the public job boards of 200 US tech, finance and health companies once a day. It publishes the history as a website, an API and Parquet files.
 
-**Collection started on 2026-12-22** with one snapshot: 200 of 200 boards answered, with 20,846 postings (12,803 from Greenhouse, 4,762 from Ashby, 3,281 from Lever). Daily collection begins when the AWS stack is deployed, which has not happened yet. No trend is published until 30 days of snapshots exist.
+**Live at https://dwkweogb3sy3v.cloudfront.net** ([API docs](https://dwkweogb3sy3v.cloudfront.net/api/docs))
+
+**Collection started on 2026-12-22** with one snapshot: 200 of 200 boards answered, with 20,846 postings (12,803 from Greenhouse, 4,762 from Ashby, 3,281 from Lever). A snapshot is scheduled every day at 10:00 UTC. No trend is published until 30 days of snapshots exist.
 
 ## Quickstart
 
