@@ -71,6 +71,7 @@ def load_raw(raw_root: Path, db_path: Path) -> int:
         stale.unlink(missing_ok=True)
     columns = ", ".join(f"{name}: '{kind}'" for name, kind in RAW_COLUMNS.items())
     with duckdb.connect(str(db_path)) as con:
+        con.execute(f"set memory_limit = '{os.environ.get('REQTRAIL_DUCKDB_MEMORY', '4GB')}'")
         con.execute("create schema raw")
         con.execute(
             f"""create table raw.board_snapshots as

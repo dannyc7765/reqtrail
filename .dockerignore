@@ -1,0 +1,8 @@
+*
+!pyproject.toml
+!uv.lock
+!src
+!dbt
+**/__pycache__
+dbt/target
+dbt/logs
